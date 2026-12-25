@@ -15,6 +15,7 @@
   "files": [
     "SKILL.md",
     "README.md",
+    "FAQ.md",
     "bin/install.js",
     "package.json"
   ],

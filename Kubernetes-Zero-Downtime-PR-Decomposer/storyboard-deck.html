@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kubernetes-zero-downtime-pr-decomposer — Storyboard Deck</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --bg-deep:#010409;
+    --panel:#161b22;
+    --panel-2:#1c2128;
+    --border:#30363d;
+    --text:#e6edf3;
+    --muted:#9aa7b3;
+    --dim:#6b7a8a;
+    --green:#3fb950;
+    --green-bg:rgba(46,160,67,.16);
+    --red:#f85149;
+    --red-bg:rgba(248,81,73,.14);
+    --blue:#58a6ff;
+    --blue-bg:rgba(88,166,255,.16);
+    --amber:#d29922;
+    --amber-bg:rgba(210,153,34,.16);
+    --purple:#bc8cff;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg-deep);
+    color:var(--text);
+    font-family:var(--mono);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #viewport{
+    width:100vw;height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,#0d1117 0%,#010409 72%);
+    overflow:hidden;
+  }
+  /* Fixed 1600×900 stage, scaled by JS to fit any screen at 16:9 */
+  #stage{
+    position:relative;
+    width:1600px;height:900px;flex-shrink:0;
+    background:var(--bg);
+    overflow:hidden;
+    transform-origin:center center;
+    box-shadow:0 0 80px rgba(0,0,0,.7);
+  }
+  .slide{
+    display:none;
+    position:absolute;inset:0;
+    padding:44px 52px 64px;
+    flex-direction:column;
+    background:var(--bg);
+  }
+  .slide.active{display:flex}
+
+  /* Staggered entrance */
+  .rise{
+    animation:rise .55s cubic-bezier(.22,.8,.32,1) both;
+    animation-delay:var(--d,0s);
+  }
+  @keyframes rise{
+    from{opacity:0;transform:translateY(16px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* Direction-aware slide transition (set by JS on activation) */
+  .slide.active.enter-forward{animation:slideIn .55s cubic-bezier(.22,.8,.32,1) both}
+  .slide.active.enter-back{animation:slideInBack .55s cubic-bezier(.22,.8,.32,1) both}
+  @keyframes slideIn{
+    from{opacity:0;transform:translateX(48px)}
+    to{opacity:1;transform:translateX(0)}
+  }
+  @keyframes slideInBack{
+    from{opacity:0;transform:translateX(-48px)}
+    to{opacity:1;transform:translateX(0)}
+  }
+
+  /* Ambient sheen sweeping the stage, subtle enough for screen recordings */
+  #stage::after{
+    content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:linear-gradient(115deg,transparent 55%,rgba(88,166,255,.05) 78%,rgba(63,185,80,.04) 100%);
+    animation:sheen 9s linear infinite;
+  }
+  @keyframes sheen{0%,100%{opacity:0}45%{opacity:1}}
+
+  /* Header */
+  .slide-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:24px;padding-bottom:22px;border-bottom:1px solid var(--border);
+  }
+  .slide-head h1{
+    font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.15;
+  }
+  .slide-head h1 .num{color:var(--blue)}
+  .kicker{
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--dim);margin-bottom:8px;
+  }
+  .head-badge{
+    flex-shrink:0;font-size:13px;color:var(--muted);
+    border:1px solid var(--border);border-radius:999px;
+    padding:8px 16px;background:var(--panel);white-space:nowrap;
+  }
+  .head-badge b{color:var(--green);font-weight:700}
+
+  /* Panels / cards */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;gap:10px;
+    padding:13px 18px;
+    border-bottom:1px solid var(--border);
+    background:var(--panel-2);
+    font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  }
+  .panel-head .dot{
+    width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0;
+    animation:dotPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes dotPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(88,166,255,.35)}
+    50%{box-shadow:0 0 0 6px rgba(88,166,255,0)}
+  }
+  .panel-head .dot.blue{background:var(--blue)}
+  .panel-head .dot.amber{background:var(--amber)}
+  .panel-head .dot.red{background:var(--red)}
+  .panel-head .sub{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0}
+
+  /* Terminal */
+  .terminal{background:#0a0d12;padding:20px 22px;font-size:16px;line-height:1.65}
+  .terminal .prompt{color:var(--green)}
+  .terminal .cmd{color:#e6edf3}
+  .terminal .ok{color:var(--green);font-weight:700}
+  .terminal .arrow{color:var(--dim)}
+  .terminal .caret{
+    display:inline-block;width:9px;height:16px;vertical-align:-2px;
+    background:var(--green);animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+  .term-line{animation:rise .4s ease both;animation-delay:var(--d,0s)}
+
+  /* Chat */
+  .chat{padding:18px 20px;font-size:15px;line-height:1.55}
+  .bubble{
+    border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;margin-bottom:14px;background:#0d1117;
+  }
+  .bubble{animation:bubblePop .5s cubic-bezier(.22,.8,.32,1) both;animation-delay:var(--d,0s)}
+  @keyframes bubblePop{
+    from{opacity:0;transform:translateY(10px) scale(.985)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+  .bubble .who{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+  .bubble.user{border-color:#1f6feb;background:#11161d}
+  .bubble.agent{border-color:#1d3a24;background:#11161d}
+  .bullet{display:flex;gap:11px;margin:9px 0;font-size:14.5px;line-height:1.55}
+  .bullet .b{color:var(--blue);font-weight:700;flex-shrink:0}
+  code,.code{font-family:var(--mono)}
+  .inline{
+    font-family:var(--mono);font-size:.92em;
+    background:#21262d;border:1px solid #30363d;border-radius:6px;
+    padding:1px 6px;color:#79d0ff;white-space:nowrap;
+  }
+  .inline.green{color:var(--green)}
+  .inline.red{color:var(--red)}
+  .inline.amber{color:var(--amber)}
+
+  /* Code blocks / diffs */
+  .codeblock{font-size:14.5px;line-height:1.7;padding:16px 18px}
+  .codeblock pre,.codeblock code{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .ln{display:block;padding:2px 10px;margin:0 -10px;border-left:3px solid transparent;white-space:pre-wrap;word-break:break-word}
+  .ln.add{background:var(--green-bg);border-left-color:var(--green);color:#7ee787}
+  .ln.del{background:var(--red-bg);border-left-color:var(--red);color:#ff7b72}
+  .ln.blue{background:var(--blue-bg);border-left-color:var(--blue);color:#a5d1ff}
+  .ln.amber{background:var(--amber-bg);border-left-color:var(--amber);color:#e3b261}
+  .ln.plain{color:#c9d1d9}
+  .ln.dim{color:var(--dim)}
+  /* Code lines light up one by one when a slide lands */
+  .ln{animation:lineIn .45s ease both}
+  .codeblock .ln:nth-child(1){animation-delay:.2s}
+  .codeblock .ln:nth-child(2){animation-delay:.32s}
+  .codeblock .ln:nth-child(3){animation-delay:.44s}
+  .codeblock .ln:nth-child(4){animation-delay:.56s}
+  .codeblock .ln:nth-child(5){animation-delay:.68s}
+  .codeblock .ln:nth-child(6){animation-delay:.8s}
+  @keyframes lineIn{
+    from{opacity:.15;transform:translateX(-8px)}
+    to{opacity:1;transform:translateX(0)}
+  }
+  .ln .sign{font-weight:700;margin-right:8px}
+  .ln.add .sign{color:var(--green)}
+  .ln.del .sign{color:var(--red)}
+  .ln.blue .sign{color:var(--blue)}
+  .ln.amber .sign{color:var(--amber)}
+  .ln.plain .sign{color:var(--dim)}
+  .comment{color:#8b949e;font-style:italic}
+  .kw{color:var(--purple)}
+  .str{color:#a5d6ff}
+  .num{color:#79c0ff}
+  .fn{color:#79d0ff}
+
+  /* GitHub PR mockup */
+  .gh-head{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 20px;border-bottom:1px solid var(--border);
+    background:#161b22;
+  }
+  .gh-logo{
+    width:30px;height:30px;border-radius:50%;background:#fff;color:#000;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:17px;
+  }
+  .gh-head .repo{font-size:16px;font-weight:700}
+  .gh-head .repo span{color:var(--blue)}
+  .gh-head .meta{font-size:13px;color:var(--muted)}
+  .gh-head .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .pill{
+    font-size:12px;padding:5px 12px;border-radius:999px;
+    border:1px solid var(--border);background:#21262d;color:var(--muted);
+    white-space:nowrap;
+  }
+  .pill.green{color:var(--green);border-color:#1d3a24;background:#10200f}
+  .pill.blue{color:var(--blue);border-color:#1f3a5f;background:#0d1b2e}
+  .pill.amber{color:var(--amber);border-color:#4a340f;background:#221a0d}
+  .pill.red{color:var(--red);border-color:#5b1f1c;background:#2b1110}
+  .pr-card{
+    display:flex;gap:18px;align-items:center;
+    padding:20px 22px;border-bottom:1px solid var(--border);background:#0d1117;
+  }
+  .pr-card:last-of-type{border-bottom:none}
+  .pr-num{
+    width:38px;height:38px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;border:1px solid var(--border);
+  }
+  .pr-num.p1{color:var(--green);border-color:#1d3a24;background:#10200f}
+  .pr-num.p2{color:var(--blue);border-color:#1f3a5f;background:#0d1b2e}
+  .pr-num.p3{color:var(--amber);border-color:#4a340f;background:#221a0d}
+  .pr-main{flex:1;min-width:0}
+  .pr-title{font-size:19px;font-weight:700;line-height:1.3}
+  .pr-title .tag{
+    font-size:12px;padding:3px 9px;border-radius:6px;margin-right:8px;
+    border:1px solid var(--border);color:var(--muted);vertical-align:2px;
+  }
+  .pr-title .tag.green{color:var(--green);border-color:#1d3a24}
+  .pr-title .tag.blue{color:var(--blue);border-color:#1f3a5f}
+  .pr-title .tag.amber{color:var(--amber);border-color:#4a340f}
+  .pr-branch{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    margin-top:10px;font-size:14px;color:var(--muted);
+  }
+  .branch{
+    font-family:var(--mono);font-size:13px;color:#79d0ff;
+    background:#21262d;border:1px solid #30363d;border-radius:6px;padding:3px 9px;
+  }
+  .arrow-sep{color:var(--dim);font-weight:700}
+  .pr-badge{
+    font-size:13px;padding:8px 14px;border-radius:8px;white-space:nowrap;
+    border:1px solid #1d3a24;background:#10200f;color:var(--green);
+  }
+  .pr-badge.blue{border-color:#1f3a5f;background:#0d1b2e;color:var(--blue)}
+  .pr-badge.amber{border-color:#4a340f;background:#221a0d;color:var(--amber)}
+  .connector{
+    display:flex;align-items:center;gap:12px;padding:10px 22px 10px 76px;
+    font-size:13px;color:var(--dim);border-bottom:1px solid var(--border);
+  }
+  .connector .line{flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--border) 0 6px,transparent 6px 12px)}
+  .connector .mid{color:var(--blue);font-weight:700}
+  .cascade{animation:rise .55s cubic-bezier(.22,.8,.32,1) both;animation-delay:var(--d,0s)}
+  .connector .line{transform-origin:left;animation:drawLine .8s ease both;animation-delay:var(--d,.3s)}
+  @keyframes drawLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .pr-badge{animation:badgePulse 2.8s ease-in-out infinite}
+  @keyframes badgePulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(63,185,80,.18)}
+    50%{box-shadow:0 0 0 4px rgba(63,185,80,0)}
+  }
+
+  /* Tables */
+  .table-wrap{padding:0}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  thead th{
+    text-align:left;padding:12px 18px;
+    background:#1c2128;border-bottom:1px solid var(--border);
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  }
+  tbody td{padding:14px 18px;border-bottom:1px solid #21262d;line-height:1.4}
+  tbody tr:last-child td{border-bottom:none}
+  td.hl-green{background:var(--green-bg);color:#7ee787;font-weight:700}
+  td.hl-blue{background:var(--blue-bg);color:#a5d1ff;font-weight:700}
+  td.hl-amber{background:var(--amber-bg);color:#e3b261;font-weight:700}
+  .pk{color:var(--blue);font-weight:700}
+  .nullval{color:var(--dim);font-style:italic}
+  /* Table rows sweep in, one after another */
+  tbody tr{animation:rowIn .5s ease both}
+  tbody tr:nth-child(1){animation-delay:.3s}
+  tbody tr:nth-child(2){animation-delay:.5s}
+  @keyframes rowIn{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  /* Backfill progress bar (slide 4, driven by JS) */
+  .backfill{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+  .backfill .track{flex:1;height:10px;background:#21262d;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+  .backfill .bar{width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,#1f6feb,#3fb950);transition:width .12s linear}
+  .backfill b{color:var(--green);min-width:42px;text-align:right}
+
+  /* Banner */
+  .banner{
+    display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+    padding:18px 22px;border-radius:12px;
+    background:#10200f;border:1px solid #1d3a24;
+    font-size:16px;font-weight:700;color:var(--green);
+  }
+  .banner .sep{color:#2d5a3d}
+  .banner .check{color:var(--green)}
+  /* Human-gate checks pop in sequentially */
+  .banner > span{animation:checkPop .5s cubic-bezier(.22,.8,.32,1) both}
+  .banner > span:nth-child(1){animation-delay:.15s}
+  .banner > span:nth-child(2){animation-delay:.3s}
+  .banner > span:nth-child(3){animation-delay:.45s}
+  .banner > span:nth-child(4){animation-delay:.6s}
+  .banner > span:nth-child(5){animation-delay:.75s}
+  @keyframes checkPop{
+    from{opacity:0;transform:scale(.85)}
+    to{opacity:1;transform:scale(1)}
+  }
+
+  /* Layout helpers */
+  .cols-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+  .stack{display:flex;flex-direction:column;gap:20px;flex:1;min-height:0}
+  .grow{flex:1;min-height:0}
+  .mt{margin-top:20px}
+  .subhead{
+    font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--dim);margin-bottom:12px;
+  }
+  .file-label{
+    font-size:13px;color:var(--muted);padding:12px 18px 0;
+  }
+  .file-label b{color:#79d0ff;font-weight:700}
+
+  /* Thin progress bar across the top of the stage */
+  #progressBar{
+    position:absolute;top:0;left:0;height:3px;z-index:60;
+    background:linear-gradient(90deg,#1f6feb,#3fb950);
+    transition:width .55s cubic-bezier(.22,.8,.32,1);
+  }
+  #counter.playing{color:var(--green)}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+
+  /* Slide counter — auto-hides after 2s of mouse inactivity */
+  #counter{
+    position:absolute;right:24px;bottom:20px;z-index:50;
+    font-size:14px;color:var(--muted);
+    background:rgba(22,27,34,.85);border:1px solid var(--border);
+    border-radius:999px;padding:7px 14px;
+    backdrop-filter:blur(4px);
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  #counter b{color:var(--text);font-weight:700}
+  #counter.idle{opacity:0;transform:translateY(6px);pointer-events:none}
+  #hint{
+    position:absolute;left:24px;bottom:20px;z-index:50;
+    font-size:12px;color:var(--dim);letter-spacing:.08em;
+    transition:opacity .45s ease;
+  }
+  #hint.idle{opacity:0}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="progressBar" style="width:20%"></div>
+
+    <!-- ================= SLIDE 1 ================= -->
+    <section class="slide active" aria-label="Slide 1: Install & Dry-Run Entity Detection">
+      <div class="slide-head rise" style="--d:.05s">
+        <div>
+          <div class="kicker">kubernetes-zero-downtime-pr-decomposer</div>
+          <h1><span class="num">1.</span> Install &amp; Dry-Run Entity Detection</h1>
+        </div>
+        <div class="head-badge">Skill <b>kubernetes-zero-downtime-pr-decomposer</b></div>
+      </div>
+
+      <div class="cols-2 grow">
+        <!-- Left: Terminal -->
+        <div class="panel rise" style="--d:.15s">
+          <div class="panel-head"><span class="dot"></span> Terminal <span class="sub">install</span></div>
+          <div class="terminal">
+            <div class="term-line" style="--d:.15s"><span class="prompt">$</span> <span class="cmd" id="termCmd">npx skills add kubernetes-zero-downtime-pr-decomposer</span></div>
+            <div class="term-line" style="--d:1.5s"><span class="arrow">→</span> <span class="ok">✓ Installed skill: kubernetes-zero-downtime-pr-decomposer</span></div>
+            <div class="term-line" style="--d:1.7s"><span class="caret"></span></div>
+          </div>
+        </div>
+
+        <!-- Right: Agent chat & dry-run -->
+        <div class="panel rise" style="--d:.25s">
+          <div class="panel-head"><span class="dot blue"></span> Agent Chat &amp; Dry-Run Plan <span class="sub">dry-run only — no changes applied</span></div>
+          <div class="chat">
+            <div class="bubble user" style="--d:.35s">
+              <div class="who">User Prompt</div>
+              “Decompose my breaking <span class="inline">User.Email</span> → <span class="inline">User.EmailAddress</span> rename into zero-downtime Kubernetes PRs.”
+            </div>
+            <div class="bubble agent" style="--d:.6s">
+              <div class="who">Agent Dry-Run Output</div>
+              <div class="bullet"><span class="b">•</span><span>Detected Breaking Change: <span class="inline">Domain/Entities/User.cs</span> (<span class="inline">Email</span> renamed; breaks <span class="inline red">N-1</span> pods during rolling update)</span></div>
+              <div class="bullet"><span class="b">•</span><span>Stack Plan (<span class="inline">gh stack</span>): <span class="inline green">feat/users-email-rename-1-expand</span> → <span class="inline green">-2-migrate</span> → <span class="inline green">-3-contract</span></span></div>
+              <div class="bullet"><span class="b">•</span><span>Helm Runtime Gate: <span class="inline blue">env.USE_EMAIL_ADDRESS: "false"</span> (no Dockerfile ENV bake)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 2 ================= -->
+    <section class="slide" aria-label="Slide 2: Automated Stacked PR Chain">
+      <div class="slide-head rise" style="--d:.05s">
+        <div>
+          <div class="kicker">Stacked PRs · gh stack</div>
+          <h1><span class="num">2.</span> Automated Stacked PR Chain (<span class="inline" style="font-size:26px">gh stack</span>)</h1>
+        </div>
+        <div class="head-badge">3 PRs · <b>expand → migrate → contract</b></div>
+      </div>
+
+      <div class="panel rise grow" style="--d:.15s">
+        <div class="gh-head">
+          <div class="gh-logo">◉</div>
+          <div><div class="repo">acme / <span>api</span></div><div class="meta">Pull Requests · stacked via gh stack</div></div>
+          <div class="right"><span class="pill green">● Open</span><span class="pill">3 stacked</span></div>
+        </div>
+
+        <div class="pr-card cascade" style="--d:.25s">
+          <div class="pr-num p1">1/3</div>
+          <div class="pr-main">
+            <div class="pr-title"><span class="tag green">[Expand]</span>users-email-rename: add email_address</div>
+            <div class="pr-branch"><span class="branch">feat/users-email-rename-1-expand</span><span class="arrow-sep">→</span><span class="branch">main</span><span class="pill">1 file · additive</span></div>
+          </div>
+          <div class="pr-badge">Deploy migration first → then pods</div>
+        </div>
+
+        <div class="connector cascade" style="--d:.4s"><span>└─ stacked on</span><span class="line" style="--d:.45s"></span><span class="mid">base: -1-expand</span><span class="line" style="--d:.5s"></span><span>rebase in order</span></div>
+
+        <div class="pr-card cascade" style="--d:.55s">
+          <div class="pr-num p2">2/3</div>
+          <div class="pr-main">
+            <div class="pr-title"><span class="tag blue">[Migrate]</span>users-email-rename: backfill and switch reads</div>
+            <div class="pr-branch"><span class="branch">feat/users-email-rename-2-migrate</span><span class="arrow-sep">→</span><span class="branch">-1-expand</span><span class="pill">backfill · flag flip</span></div>
+          </div>
+          <div class="pr-badge blue">Gate: DATABASECHANGELOG + 100% Expand pods</div>
+        </div>
+
+        <div class="connector cascade" style="--d:.7s"><span>└─ stacked on</span><span class="line" style="--d:.75s"></span><span class="mid">base: -2-migrate</span><span class="line" style="--d:.8s"></span><span>contract last</span></div>
+
+        <div class="pr-card cascade" style="--d:.85s">
+          <div class="pr-num p3">3/3</div>
+          <div class="pr-main">
+            <div class="pr-title"><span class="tag amber">[Contract]</span>users-email-rename: drop email</div>
+            <div class="pr-branch"><span class="branch">feat/users-email-rename-3-contract</span><span class="arrow-sep">→</span><span class="branch">-2-migrate</span><span class="pill">destructive · human gate</span></div>
+          </div>
+          <div class="pr-badge amber">Gate: 0 N-1 pods + 0 old writes + DB Backup</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 3 ================= -->
+    <section class="slide" aria-label="Slide 3: Phase 1 Expand">
+      <div class="slide-head rise" style="--d:.05s">
+        <div>
+          <div class="kicker">Phase 1 · [1/3] Expand</div>
+          <h1><span class="num">3.</span> Phase 1 <span class="inline" style="font-size:28px">[1/3] [Expand]</span>: Additive Schema &amp; Dual-Writes</h1>
+        </div>
+        <div class="head-badge"><b>additive only</b> · N-1 pods safe</div>
+      </div>
+
+      <div class="cols-3" style="flex:0 0 auto">
+        <div class="panel rise" style="--d:.15s">
+          <div class="panel-head"><span class="dot"></span> User.cs &amp; UserService.cs</div>
+          <div class="codeblock">
+            <span class="ln add"><span class="sign">+</span>public string? EmailAddress { get; set; }</span>
+            <span class="ln plain"><span class="sign"> </span>user.Email = input.Email; user.EmailAddress = input.Email;</span>
+            <span class="ln plain"><span class="sign"> </span>var effectiveEmail = user.EmailAddress ?? user.Email;</span>
+          </div>
+        </div>
+        <div class="panel rise" style="--d:.25s">
+          <div class="panel-head"><span class="dot blue"></span> 001-expand-email.xml</div>
+          <div class="codeblock">
+            <span class="ln blue"><span class="sign">+</span>&lt;changeSet id="users-email-expand-001" author="dev"&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>&lt;addColumn tableName="users"&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>  &lt;column name="email_address" type="varchar(255)" nullable="true" /&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>&lt;/addColumn&gt;</span>
+            <span class="ln dim"><span class="sign"> </span>adding nullable email_address varchar(255)</span>
+          </div>
+        </div>
+        <div class="panel rise" style="--d:.35s">
+          <div class="panel-head"><span class="dot amber"></span> charts/app/values.yaml</div>
+          <div class="codeblock">
+            <span class="ln add"><span class="sign">+</span>USE_EMAIL_ADDRESS: "false"</span>
+            <span class="ln dim"><span class="sign"> </span># Helm runtime gate — no Dockerfile ENV bake</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel rise mt grow" style="--d:.45s">
+        <div class="panel-head"><span class="dot"></span> Live Table Inspector <span class="sub">users — Kubernetes Rolling Update: Pod N-1 + Pod N active</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>id (PK)</th><th>email (NOT NULL)</th><th>email_address (NULLABLE)</th><th>Pod Writer</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pk">1</span></td><td>alice@example.com</td><td class="hl-green">alice@example.com</td><td class="hl-green">Pod N (dual-write)</td></tr>
+              <tr><td><span class="pk">2</span></td><td>bob@example.com</td><td class="hl-amber"><span class="nullval">NULL</span></td><td class="hl-amber">Pod N-1 (old-only; safe fallback)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 4 ================= -->
+    <section class="slide" aria-label="Slide 4: Phase 2 Migrate">
+      <div class="slide-head rise" style="--d:.05s">
+        <div>
+          <div class="kicker">Phase 2 · [2/3] Migrate</div>
+          <h1><span class="num">4.</span> Phase 2 <span class="inline" style="font-size:28px">[2/3] [Migrate]</span>: Precondition Backfill &amp; Flag Flip</h1>
+        </div>
+        <div class="head-badge"><b>backfill first</b> · then flag flip</div>
+      </div>
+
+      <div class="cols-3" style="flex:0 0 auto">
+        <div class="panel rise" style="--d:.15s">
+          <div class="panel-head"><span class="dot blue"></span> 002-migrate-email.xml</div>
+          <div class="codeblock">
+            <span class="ln blue"><span class="sign">+</span>&lt;preConditions onFail="HALT" onError="HALT"&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>  &lt;sqlCheck expectedResult="1"&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>    SELECT COUNT(*) FROM DATABASECHANGELOG</span>
+            <span class="ln blue"><span class="sign">+</span>    WHERE ID = 'users-email-expand-001'</span>
+            <span class="ln blue"><span class="sign">+</span>  &lt;/sqlCheck&gt;&lt;/preConditions&gt;</span>
+            <span class="ln blue"><span class="sign">+</span>UPDATE users SET email_address = email WHERE email_address IS NULL;</span>
+          </div>
+        </div>
+        <div class="panel rise" style="--d:.25s">
+          <div class="panel-head"><span class="dot"></span> UserService.cs</div>
+          <div class="codeblock">
+            <span class="ln plain"><span class="sign"> </span>var useNew = bool.TryParse(Environment.GetEnvironmentVariable("USE_EMAIL_ADDRESS"), out var enabled) &amp;&amp; enabled;</span>
+            <span class="ln plain"><span class="sign"> </span>var email = useNew ? (user.EmailAddress ?? user.Email) : user.Email;</span>
+          </div>
+        </div>
+        <div class="panel rise" style="--d:.35s">
+          <div class="panel-head"><span class="dot amber"></span> Helm Rollout</div>
+          <div class="codeblock">
+            <span class="ln plain"><span class="sign">$</span>helm upgrade app ./charts/app --set env.USE_EMAIL_ADDRESS="true"</span>
+            <span class="ln dim"><span class="sign"> </span># runtime gate only — pods read env at startup</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel rise mt grow" style="--d:.45s">
+        <div class="panel-head"><span class="dot blue"></span> Live Table Inspector <span class="sub">users — Backfill 100% Complete, Dual-Writes Active</span></div>
+        <div class="backfill"><span>Backfill progress</span><div class="track"><div id="backfillBar" class="bar"></div></div><b id="backfillPct">0%</b></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>id (PK)</th><th>email</th><th>email_address</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pk">1</span></td><td>alice@example.com</td><td>alice@example.com</td><td>Dual-written</td></tr>
+              <tr><td><span class="pk">2</span></td><td>bob@example.com</td><td class="hl-blue">bob@example.com</td><td class="hl-blue">Backfilled (0 NULLs)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 5 ================= -->
+    <section class="slide" aria-label="Slide 5: Phase 3 Contract">
+      <div class="slide-head rise" style="--d:.05s">
+        <div>
+          <div class="kicker">Phase 3 · [3/3] Contract</div>
+          <h1><span class="num">5.</span> Phase 3 <span class="inline" style="font-size:28px">[3/3] [Contract]</span>: Human Gate &amp; Legacy Drop</h1>
+        </div>
+        <div class="head-badge"><b>human gate</b> · destructive</div>
+      </div>
+
+      <div class="banner rise" style="--d:.12s">
+        <span><span class="check">✓</span> All N-1 pods terminated</span><span class="sep">|</span>
+        <span><span class="check">✓</span> Zero old-shape writes observed</span><span class="sep">|</span>
+        <span><span class="check">✓</span> Database backup verified</span>
+      </div>
+
+      <div class="cols-2" style="flex:0 0 auto;margin-top:20px">
+        <div class="panel rise" style="--d:.2s">
+          <div class="panel-head"><span class="dot red"></span> User.cs &amp; values.yaml</div>
+          <div class="codeblock">
+            <span class="ln del"><span class="sign">-</span>public string Email</span>
+            <span class="ln del"><span class="sign">-</span>USE_EMAIL_ADDRESS: "true"</span>
+            <span class="ln add"><span class="sign">+</span>public string EmailAddress { get; set; } = default!;</span>
+          </div>
+        </div>
+        <div class="panel rise" style="--d:.3s">
+          <div class="panel-head"><span class="dot red"></span> 003-contract-email.xml</div>
+          <div class="codeblock">
+            <span class="ln plain"><span class="sign"> </span>&lt;preConditions onFail="HALT" onError="HALT"&gt;</span>
+            <span class="ln plain"><span class="sign"> </span>  &lt;sqlCheck expectedResult="1"&gt; … users-email-migrate-002 … &lt;/sqlCheck&gt;</span>
+            <span class="ln plain"><span class="sign"> </span>&lt;/preConditions&gt;</span>
+            <span class="ln add"><span class="sign">+</span>&lt;addNotNullConstraint tableName="users" columnName="email_address" /&gt;</span>
+            <span class="ln del"><span class="sign">-</span>&lt;dropColumn tableName="users" columnName="email" /&gt;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel rise mt grow" style="--d:.4s">
+        <div class="panel-head"><span class="dot"></span> Final Table Inspector <span class="sub">users — Post-Contract Clean Schema</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>id (PK)</th><th>email_address (NOT NULL)</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pk">1</span></td><td>alice@example.com</td></tr>
+              <tr><td><span class="pk">2</span></td><td>bob@example.com</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div id="counter" aria-live="polite"><b>1</b> / 5</div>
+    <div id="hint">← → / Space · P play</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const hint = document.getElementById('hint');
+  const progressBar = document.getElementById('progressBar');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current = 0;
+  let idleTimer = null;
+  let termTimer = null;
+  let backfillTimer = null;
+  let playing = false;
+  let playTimer = null;
+
+  // Fit the fixed 1600×900 stage to any viewport (preserves 16:9)
+  function fit(){
+    const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  function render(){
+    counter.innerHTML = (playing ? '▶ ' : '') + '<b>' + (current + 1) + '</b> / ' + slides.length;
+    counter.classList.toggle('playing', playing);
+    if (progressBar) progressBar.style.width = ((current + 1) / slides.length * 100) + '%';
+  }
+
+  // Slide 1: type the install command character by character
+  function animateTerminal(){
+    clearInterval(termTimer);
+    const el = document.getElementById('termCmd');
+    if (!el || reducedMotion) return;
+    const full = el.textContent;
+    el.textContent = '';
+    let i = 0;
+    termTimer = setInterval(function(){
+      el.textContent = full.slice(0, ++i);
+      if (i >= full.length) clearInterval(termTimer);
+    }, 24);
+  }
+
+  // Slide 4: backfill progress sweeps 0% → 100%
+  function animateBackfill(){
+    clearInterval(backfillTimer);
+    const bar = document.getElementById('backfillBar');
+    const pct = document.getElementById('backfillPct');
+    if (!bar || !pct) return;
+    if (reducedMotion) { bar.style.width = '100%'; pct.textContent = '100%'; return; }
+    bar.style.width = '0%'; pct.textContent = '0%';
+    let v = 0;
+    backfillTimer = setInterval(function(){
+      v = Math.min(100, v + 1);
+      bar.style.width = v + '%';
+      pct.textContent = v + '%';
+      if (v >= 100) clearInterval(backfillTimer);
+    }, 18);
+  }
+
+  function go(next){
+    const clamped = Math.max(0, Math.min(slides.length - 1, next));
+    if (clamped === current) return;
+    const direction = clamped > current ? 'enter-forward' : 'enter-back';
+    clearInterval(termTimer); clearInterval(backfillTimer);
+    slides.forEach(function(s){ s.classList.remove('active', 'enter-forward', 'enter-back'); });
+    current = clamped;
+    // Force reflow so staggered entrance animations restart cleanly
+    void stage.offsetWidth;
+    slides[current].classList.add('active', direction);
+    if (current === 0) animateTerminal();
+    if (current === 3) animateBackfill();
+    render();
+  }
+
+  // Autoplay: press P to advance every 6s (loops back to slide 1)
+  function autoplayTick(){
+    if (current >= slides.length - 1) go(0); else go(current + 1);
+  }
+  function setPlaying(state){
+    playing = state;
+    clearInterval(playTimer);
+    if (playing) playTimer = setInterval(autoplayTick, 6000);
+    render();
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Spacebar'){
+      e.preventDefault(); go(current + 1);
+    } else if (e.key === 'ArrowLeft'){
+      e.preventDefault(); go(current - 1);
+    } else if (e.key === 'Home'){
+      e.preventDefault(); go(0);
+    } else if (e.key === 'End'){
+      e.preventDefault(); go(slides.length - 1);
+    } else if (e.key.toLowerCase() === 'p'){
+      e.preventDefault(); setPlaying(!playing);
+    }
+    poke(); // any key counts as activity for the counter
+  });
+
+  // Optional swipe navigation (screen recording friendly)
+  let touchX = null;
+  document.addEventListener('touchstart', function(e){ touchX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx > 60) go(current - 1);
+    else if (dx < -60) go(current + 1);
+    touchX = null;
+  }, {passive:true});
+
+  // Counter auto-hide after 2s of mouse inactivity
+  function hideCounter(){
+    counter.classList.add('idle');
+    hint.classList.add('idle');
+  }
+  function poke(){
+    counter.classList.remove('idle');
+    hint.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(hideCounter, 2000);
+  }
+  document.addEventListener('mousemove', poke);
+  document.addEventListener('touchstart', poke, {passive:true});
+  slides[0].classList.add('enter-forward');
+  animateTerminal();
+  poke();
+  render();
+})();
+</script>
+</body>
+</html>

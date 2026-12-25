@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kubernetes-zero-downtime-pr-decomposer — Zero-Downtime Tutorial (60s)</title>
+<meta name="description" content="Animated 16:9 developer tutorial: install the kubernetes-zero-downtime-pr-decomposer skill and watch a breaking user_email rename decomposed into stacked Expand → Migrate → Contract PRs.">
+<style>
+:root{
+  --bg:#0a0e14; --panel:#10151d; --panel2:#151c29; --line:#2a3446;
+  --text:#e6edf3; --muted:#9aa7b8; --dim:#5f6f84;
+  --green:#3fb950; --green2:#22c55e; --blue:#38bdf8; --blue2:#2f81f7;
+  --amber:#f5c542; --red:#f85149; --violet:#a78bfa;
+  --mono:"JetBrains Mono","Fira Code","Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#04070c;color:var(--text);font-family:var(--sans);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:2vh 2vw}
+button{font:inherit}
+
+/* ---------- Stage: locked 16:9 ---------- */
+.stage{
+  position:relative;width:min(1600px,96vw);aspect-ratio:16/9;
+  container-type:inline-size;
+  background:var(--bg);border:1px solid #1e2633;border-radius:14px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04);
+  display:flex;flex-direction:column;
+}
+.stage::before{ /* faint tech grid */
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;
+  background-image:linear-gradient(rgba(56,189,248,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.5) 1px,transparent 1px);
+  background-size:4.5% 4.5%;
+}
+.hud{
+  position:relative;z-index:5;display:flex;align-items:center;gap:1.2cqw;
+  padding:.7em 1.4em .7em 1.4em;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#121a26,#0d121c);
+  font-family:var(--mono);font-size:1.35cqw;letter-spacing:.04em;
+}
+.hud .dot{width:.55em;height:.55em;border-radius:50%;background:var(--green2);box-shadow:0 0 .6em var(--green2)}
+.hud b{font-weight:700}
+.hud .spacer{flex:1}
+.hud .time{color:var(--muted)}
+.viewport{position:relative;flex:1;overflow:hidden;background:var(--bg)}
+
+/* ---------- Scenes ---------- */
+.scene{position:absolute;inset:0;display:none;padding:1.6cqw 2.2cqw 1.2cqw;overflow:hidden}
+.scene.active{display:block}
+.scene .inner{height:100%;display:flex;flex-direction:column;transform-origin:55% 45%}
+#s1.active .inner{animation:pushin 12s ease-out both}
+#s2.active .inner{animation:pushin 14s ease-out both}
+#s3.active .inner{animation:pushin 12s ease-out both}
+#s4.active .inner{animation:pushin 12s ease-out both}
+#s5.active .inner{animation:pushin 10s ease-out both}
+@keyframes pushin{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.085) translate(-.8%,-.6%)}}
+@media (prefers-reduced-motion:reduce){.scene .inner{animation:none}}
+
+.callout{
+  margin-top:auto;display:flex;align-items:center;gap:1em;
+  background:linear-gradient(90deg,#12351f,#0d2b1a);border:1px solid #2e7d46;
+  border-radius:.6em;padding:.7em 1.1em;font-family:var(--mono);
+  font-size:1.55cqw;font-weight:700;color:#c9f3d6;
+}
+.callout .num{background:var(--green2);color:#06120a;border-radius:.4em;padding:.15em .55em}
+.callout.blue{background:linear-gradient(90deg,#0e2f4a,#102a44);border-color:#2f6fd0;color:#cde8ff}
+.callout.blue .num{background:var(--blue);color:#06121e}
+.callout b{color:#fff}
+
+/* window chrome (terminal / IDE / GitHub) */
+.win{background:var(--panel);border:1px solid var(--line);border-radius:.8em;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1.2em 3em rgba(0,0,0,.55)}
+.winbar{display:flex;align-items:center;gap:.6em;padding:.55em .9em;background:#171e2a;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:1.3cqw;color:var(--muted)}
+.winbar .lights{display:flex;gap:.45em}
+.winbar .lights span{width:.9em;height:.9em;border-radius:50%}
+.l-red{background:#f85149}.l-amb{background:#f5c542}.l-grn{background:#3fb950}
+.winbar .title{flex:1;text-align:center}
+.winbar .right{font-size:1.1cqw}
+
+/* ---------- Scene 1 ---------- */
+#s1 .inner{display:flex;flex-direction:column}
+.term{height:100%;font-family:var(--mono);font-size:1.5cqw}
+.term-body{padding:1.2em 1.4em;line-height:1.65}
+.term .prompt{color:var(--green2);font-weight:700}
+.term .cmd{color:#f2f5f7}
+.caret{display:inline-block;width:.55em;height:1.15em;background:var(--green2);vertical-align:-.15em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.badge{display:inline-flex;align-items:center;gap:.6em;margin-top:.6em;background:#12351f;border:1px solid var(--green);color:#c9f3d6;border-radius:.5em;padding:.35em .8em;font-weight:700}
+.badge .check{color:var(--green2);font-weight:900}
+.badge.hidden{display:none}
+#s1 .split-wrap{flex:1;display:flex;gap:1.2cqw;min-height:0;transition:opacity .6s}
+#s1 .split-wrap.pre-split .ide{opacity:0;pointer-events:none}
+#s1 .split-wrap.pre-split .term{flex:1}
+#s1 .split-wrap:not(.pre-split) .term{flex:.42}
+#s1 .split-wrap:not(.pre-split) .ide{flex:.58}
+.ide{display:flex;flex-direction:column;transition:opacity .6s}
+.ide-body{display:flex;flex:1;min-height:0}
+.ide-side{width:18%;border-right:1px solid var(--line);padding:.8em .7em;font-size:1.25cqw;color:var(--muted);line-height:1.5}
+.ide-side b{color:var(--text)}
+.ide-main{flex:1;padding:.9em 1.1em;font-size:1.35cqw;line-height:1.55;overflow:hidden}
+.chat{margin-top:.8em}
+.user-bubble{background:#1b2a45;border:1px solid #2f6fd0;border-radius:.6em .6em .6em .2em;padding:.6em .8em;color:#dbeafe}
+.agent-bubble{background:#13291b;border:1px solid #2e7d46;border-radius:.6em .6em .2em .6em;padding:.6em .8em;color:#d3f0c9}
+.chat .who{font-size:1.1cqw;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.3em}
+.empty{opacity:.55;font-style:italic}
+
+/* ---------- Scene 2 ---------- */
+.pr-grid{display:flex;gap:1.4cqw;flex:1;min-height:0}
+.pr-stack{flex:1.25;display:flex;flex-direction:column;position:relative}
+.pr{position:relative;background:var(--panel2);border:1.5px solid var(--line);border-radius:.7em;padding:.9em 1.1em .9em 1.6em;font-family:var(--mono);font-size:1.35cqw;line-height:1.5;transition:all .5s}
+.pr .no{font-weight:800;color:#fff}
+.pr .branch{color:var(--blue)}
+.pr .base{color:var(--muted)}
+.pr .base b{color:#fff}
+.pr.lit{border-color:var(--green2);box-shadow:0 0 1.4em rgba(63,185,80,.35)}
+.pr.lit .no{color:var(--green2)}
+.pr:not(.lit){opacity:.55}
+.connector{position:relative;height:1.6em;text-align:center;color:var(--dim);font-size:1.4cqw}
+.connector::before,.connector::after{content:"";position:absolute;left:50%;top:0;height:100%;width:2px;background:var(--line);transform:translateX(-50%)}
+.connector span{position:relative;background:var(--bg);padding:0 .5em;z-index:1}
+.k-card{flex:1;background:#0d1524;border:1px solid #2f6fd0;border-radius:.8em;padding:1.2em 1.4em;font-family:var(--mono);font-size:1.4cqw;line-height:1.6}
+.k-card h3{font-size:1.5cqw;letter-spacing:.05em}
+.k-card code{color:#9fd0ff}
+.pill{display:inline-flex;align-items:center;gap:.5em;border:1px solid var(--line);border-radius:2em;padding:.3em .8em;font-size:1.25cqw}
+.pill .dot{width:.6em;height:.6em;border-radius:50%}
+.pill.ok{border-color:#2e7d46;color:#c9f3d6}
+.pill.ok .dot{background:var(--green2);box-shadow:0 0 .6em var(--green2)}
+.pill.blue{border-color:#2f6fd0;color:#cde8ff}.pill.blue .dot{background:var(--blue)}
+.big-green{font-size:2.4cqw;font-weight:800;color:var(--green2)}
+
+/* ---------- DB inspector (Scenes 3–5) ---------- */
+.db-wrap{flex:1;display:flex;flex-direction:column;gap:1cqw;min-height:0}
+.podbar{display:flex;gap:1em;align-items:center;background:#0d1524;border:1px solid var(--line);border-radius:.6em;padding:.6em 1em;font-family:var(--mono);font-size:1.35cqw}
+.podbar .pill{font-size:1.3cqw}
+.podbar .dead{opacity:.4;text-decoration:line-through}
+table.db{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:1.5cqw;background:var(--panel)}
+table.db th{background:#182235;color:#fff;text-align:left;padding:.7em 1em;border-bottom:2px solid var(--line);font-weight:700}
+table.db td{padding:.65em 1em;border-bottom:1px solid #232f44;vertical-align:middle}
+table.db tr.lit td{background:#12351f}
+table.db tr.lit-blue td{background:#0e2f4a}
+table.db td .tag{font-size:1.1cqw;color:var(--muted)}
+table.db td .flag{color:var(--green2);font-weight:700}
+table.db td .flag-blue{color:var(--blue);font-weight:700}
+.progress{height:1em;background:#1a2334;border-radius:2em;overflow:hidden;border:1px solid var(--line)}
+.progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green2));transition:width .3s linear}
+.progress-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:1.35cqw}
+.metric{display:flex;align-items:center;gap:1.2em;background:#12351f;border:1px solid var(--green);border-radius:.8em;padding:1em 1.4em}
+.metric .num{font-size:3.2cqw;font-weight:800;color:var(--green2);font-family:var(--mono)}
+.metric .lbl{font-family:var(--mono);font-size:1.45cqw;line-height:1.4}
+.ghost{opacity:.28 !important;filter:saturate(.4);text-decoration:line-through;transition:opacity .6s}
+.ghost td{opacity:.6}
+
+/* Scene 5 end card */
+#s5 .endcard{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2em;background:radial-gradient(circle at 30% 30%,#10243d,#0a0e14 70%);text-align:center;opacity:0;pointer-events:none;transition:opacity .8s}
+#s5 .endcard.show{opacity:1;pointer-events:auto}
+#s5 .endcard .gridbg{position:absolute;inset:0;background-image:linear-gradient(rgba(56,189,248,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.28) 1px,transparent 1px);background-size:4.5% 4.5%;opacity:.35}
+#s5 .endcard .pkg{position:relative;font-family:var(--mono);font-size:2.6cqw;font-weight:800;background:#0d1524;border:1px solid var(--blue);border-radius:.6em;padding:.6em 1.2em;color:#9fd0ff;box-shadow:0 0 2em rgba(56,189,248,.35)}
+#s5 .endcard p{position:relative;color:var(--muted);font-family:var(--mono);font-size:1.4cqw}
+
+/* Caption strip */
+.caption{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:1.1em;z-index:4;max-width:88%;
+  background:rgba(5,9,15,.88);border:1px solid var(--line);border-radius:.5em;
+  padding:.45em 1em;font-family:var(--mono);font-size:1.3cqw;color:#dbe4f0;text-align:center;
+}
+
+/* ---------- Player chrome ---------- */
+.controls{position:relative;z-index:6;background:#0b1019;border-top:1px solid var(--line);padding:.8em 1.2em .9em}
+.progressbar{position:relative;height:.9em;background:#1a2334;border-radius:2em;cursor:pointer}
+.progressbar .fill{height:100%;width:0;background:linear-gradient(90deg,var(--green2),var(--blue));border-radius:2em}
+.progressbar .tick{position:absolute;top:-.2em;width:2px;height:1.4em;background:var(--dim)}
+.progressbar .tick span{position:absolute;top:-1.3em;left:50%;transform:translateX(-50%);font-size:1.1cqw;color:var(--muted)}
+.ctrl-row{display:flex;align-items:center;gap:.8em;margin-top:.7em;font-family:var(--mono);font-size:1.3cqw}
+.ctrl-row button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:.5em;padding:.35em .8em;cursor:pointer}
+.ctrl-row button:hover{border-color:var(--green2)}
+.ctrl-row .primary{background:var(--green2);color:#06120a;font-weight:800;border-color:var(--green2)}
+.chapters{display:flex;gap:.5em;margin-left:auto}
+.chapters button{width:2em;height:2em;border-radius:50%;padding:0}
+.chapters button.active{background:var(--blue);border-color:var(--blue);color:#06121e;font-weight:800}
+.ctrl-row .time{color:var(--muted)}
+/* Start / replay overlay */
+.overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1em;background:rgba(4,7,12,.72);backdrop-filter:blur(2px)}
+.overlay.hidden{display:none}
+.overlay .big{font-size:3.2cqw;font-weight:800;font-family:var(--mono);letter-spacing:.02em}
+.overlay button{font-family:var(--mono);font-size:1.6cqw;font-weight:800;background:var(--green2);color:#06120a;border:none;border-radius:.6em;padding:.7em 1.6em;cursor:pointer}
+.overlay p{color:var(--muted);font-family:var(--mono);font-size:1.3cqw}
+</style>
+</head>
+<body>
+<div class="stage" id="stage" role="application" aria-label="Zero-downtime PR decomposer tutorial video, 60 seconds">
+  <div class="hud">
+    <span class="dot" aria-hidden="true"></span>
+    <span><b>kubernetes-zero-downtime-pr-decomposer</b> &nbsp;·&nbsp; Expand → Migrate → Contract</span>
+    <span class="spacer"></span>
+    <span class="time" id="hudTime">0:00 / 1:00</span>
+  </div>
+
+  <div class="viewport" id="viewport">
+
+    <!-- ================= SCENE 1 ================= -->
+    <section class="scene" id="s1" data-start="0">
+      <div class="inner">
+        <div class="split-wrap pre-split" id="splitWrap">
+          <div class="win term">
+            <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">Terminal — zsh</span><span class="right">16:9 · dark</span></div>
+            <div class="term-body">
+              <div><span class="prompt">➜</span> <span class="cmd" id="termCmd"></span><span class="caret" id="termCaret"></span></div>
+              <div id="termBadge" class="badge hidden"><span class="check">✓</span> Installed skill: kubernetes-zero-downtime-pr-decomposer</div>
+            </div>
+          </div>
+          <div class="win ide">
+            <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">VS Code · AI coding agent</span><span class="right">chat</span></div>
+            <div class="ide-body">
+              <div class="ide-side"><b>EXPLORER</b><br>▸ src<br>▸ liquibase<br>▸ helm<br><br><b>AGENT</b><br>● decomposer</div>
+              <div class="ide-main">
+                <div class="chat">
+                  <div class="user-bubble" id="userBubble"><div class="who">You</div>Decompose my breaking <b>user_email</b> column rename into zero-downtime Kubernetes PRs.</div>
+                  <div class="agent-bubble" id="agentBubble"><div class="who">Agent</div><span id="agentText"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout"><span class="num">1</span> Install &amp; Trigger the Skill</div>
+      </div>
+    </section>
+
+    <!-- ================= SCENE 2 ================= -->
+    <section class="scene" id="s2" data-start="12">
+      <div class="inner">
+        <div class="win" style="flex:1">
+          <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">GitHub · Pull Requests · Stacked PRs</span><span class="right">3 open</span></div>
+          <div class="pr-grid" style="padding:1.2em">
+            <div class="pr-stack">
+              <div class="pr" id="pr103"><span class="no">PR #103</span> · <b>Phase 3: Drop legacy column</b><br><span class="base">Base: <b>feat/db-phase-2-migrate</b> ← <span class="branch">feat/db-phase-3-contract</span></span></div>
+              <div class="connector"><span>▲ base</span></div>
+              <div class="pr" id="pr102"><span class="no">PR #102</span> · <b>Phase 2: Backfill data &amp; switch reads</b><br><span class="base">Base: <b>feat/db-phase-1-expand</b> ← <span class="branch">feat/db-phase-2-migrate</span></span></div>
+              <div class="connector"><span>▲ base</span></div>
+              <div class="pr" id="pr101"><span class="no">PR #101</span> · <b>Phase 1: Expand schema &amp; dual-write</b><br><span class="base">Base: <b>main</b> ← <span class="branch">feat/db-phase-1-expand</span></span></div>
+            </div>
+            <div class="k-card">
+              <h3>☸ Kubernetes rolling update</h3>
+              <div>strategy: <code>RollingUpdate</code><br><code>maxUnavailable: 0</code> <span class="big-green">✓</span></div>
+              <div style="margin-top:.8em">
+                <span class="pill ok"><span class="dot"></span> Pod v1 · Running</span>
+                <span class="pill blue"><span class="dot"></span> Pod v2 · Running</span>
+              </div>
+              <p style="margin-top:.8em;color:var(--muted)">v1 + v2 pods run side-by-side — no errors, no dropped requests.</p>
+            </div>
+          </div>
+        </div>
+        <div class="callout"><span class="num">2</span> Automated Stacked PR Generation</div>
+      </div>
+    </section>
+
+    <!-- ================= SCENE 3 ================= -->
+    <section class="scene" id="s3" data-start="26">
+      <div class="inner">
+        <div class="db-wrap">
+          <div class="podbar"><b>Kubernetes pods</b>
+            <span class="pill ok" id="s3pod1"><span class="dot"></span> Pod v1 · active</span>
+            <span class="pill blue" id="s3pod2"><span class="dot"></span> Pod v2 · active</span>
+            <span style="margin-left:auto;color:var(--muted)">rolling update · maxUnavailable: 0</span>
+          </div>
+          <div class="win" style="flex:1">
+            <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">Database inspector · users</span><span class="right">Phase 1 · EXPAND</span></div>
+            <table class="db">
+              <thead><tr><th>id (INT PK)</th><th>email (VARCHAR, NOT NULL)</th><th>primary_email (VARCHAR, NULLABLE)</th></tr></thead>
+              <tbody>
+                <tr id="s3r1"><td>1</td><td>alice@example.com</td><td>alice@example.com <span class="flag">● dual-written</span></td></tr>
+                <tr id="s3r2"><td>2</td><td>bob@example.com</td><td>NULL <span class="tag">— legacy row untouched</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-family:var(--mono);font-size:1.3cqw;color:var(--muted)">Old pods still read/write <code>email</code> safely; new writes are dual-written to <code>primary_email</code>.</p>
+        </div>
+        <div class="callout"><span class="num">●</span> <b>Phase 1 (Expand)</b> — Additive column + dual-writes keep v1 &amp; v2 pods compatible</div>
+      </div>
+    </section>
+
+    <!-- ================= SCENE 4 ================= -->
+    <section class="scene" id="s4" data-start="38">
+      <div class="inner">
+        <div class="db-wrap">
+          <div class="podbar"><b>Kubernetes pods</b>
+            <span class="pill ok dead" id="s4pod1"><span class="dot"></span> Pod v1 · terminated</span>
+            <span class="pill blue" id="s4pod2"><span class="dot"></span> Pod v2 · active</span>
+            <span style="margin-left:auto;color:var(--muted)">all N-1 pods gone</span>
+          </div>
+          <div class="win" style="flex:1">
+            <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">Database inspector · users</span><span class="right">Phase 2 · MIGRATE</span></div>
+            <div style="padding:1em 1.2em">
+              <div class="progress-label"><span>Background Backfill Job</span><span id="backfillPct">0% Complete</span></div>
+              <div class="progress"><i id="backfillBar"></i></div>
+            </div>
+            <table class="db">
+              <thead><tr><th>id (INT PK)</th><th>email (VARCHAR)</th><th>primary_email (VARCHAR, NOT NULL)</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>alice@example.com</td><td>alice@example.com</td></tr>
+                <tr id="s4r2"><td>2</td><td>bob@example.com</td><td>bob@example.com <span class="flag-blue">● backfilled</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-family:var(--mono);font-size:1.3cqw;color:var(--muted)">Zero-lock backfill finished; app reads now point to <code>primary_email</code>.</p>
+        </div>
+        <div class="callout blue"><span class="num">●</span> <b>Phase 2 (Migrate)</b> — Zero-lock backfill + read cutover</div>
+      </div>
+    </section>
+
+    <!-- ================= SCENE 5 ================= -->
+    <section class="scene" id="s5" data-start="50">
+      <div class="inner">
+        <div class="db-wrap">
+          <div class="win" style="flex:1">
+            <div class="winbar"><span class="lights"><span class="l-red"></span><span class="l-amb"></span><span class="l-grn"></span></span><span class="title">Database inspector · users</span><span class="right">Phase 3 · CONTRACT · PR #103 merged</span></div>
+            <table class="db" id="finalTable">
+              <thead><tr><th>id (INT PK)</th><th id="ghostHead">email (VARCHAR) — dropped</th><th>primary_email (VARCHAR, NOT NULL)</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td id="ghost1" class="ghost">alice@example.com</td><td>alice@example.com</td></tr>
+                <tr><td>2</td><td id="ghost2" class="ghost">bob@example.com</td><td>bob@example.com</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="metric"><span class="num">0</span><span class="lbl"><b>Dropped Requests</b><br>Zero Downtime — v1 → v2 rollout complete</span></div>
+        </div>
+        <div class="callout"><span class="num">●</span> <b>Phase 3 (Contract)</b> — Legacy <code>email</code> column removed</div>
+        <div class="endcard" id="endcard">
+          <div class="gridbg"></div>
+          <div class="big-green" style="font-size:1.8cqw">✓ Zero Downtime — all three phases merged</div>
+          <div class="pkg">npm i kubernetes-zero-downtime-pr-decomposer</div>
+          <p>Expand → Migrate → Contract · maxUnavailable: 0 · 0 dropped requests</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="caption" id="caption"></div>
+  </div>
+
+  <!-- Player chrome -->
+  <div class="controls">
+    <div class="progressbar" id="progressBar" role="slider" aria-label="Seek" tabindex="0">
+      <div class="fill" id="progressFill"></div>
+    </div>
+    <div class="ctrl-row">
+      <button class="primary" id="playBtn">▶ Play</button>
+      <button id="restartBtn" title="Restart (R)">↺</button>
+      <button id="prevBtn" title="Previous scene">◀ Prev</button>
+      <button id="nextBtn" title="Next scene">Next ▶</button>
+      <span class="time" id="ctrlTime">0:00 / 1:00</span>
+      <div class="chapters" id="chapters">
+        <button data-t="0" aria-label="Scene 1">1</button>
+        <button data-t="12" aria-label="Scene 2">2</button>
+        <button data-t="26" aria-label="Scene 3">3</button>
+        <button data-t="38" aria-label="Scene 4">4</button>
+        <button data-t="50" aria-label="Scene 5">5</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="big" id="overlayTitle">▶ Play the tutorial</div>
+    <button id="overlayBtn">▶ Play · 1:00 · 16:9</button>
+    <p>Dark-mode IDE &amp; terminal · no talking-head avatar · Space to pause · ←/→ seek 5s · 1–5 jump to scene</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SCENES=[
+  {id:"s1",start:0, end:12, caption:"Install the skill, then ask the agent to decompose the breaking user_email rename."},
+  {id:"s2",start:12,end:26, caption:"The agent generates three stacked PRs — Expand, Migrate, Contract — linked bottom-up."},
+  {id:"s3",start:26,end:38, caption:"Phase 1 EXPAND: additive primary_email column, dual-writes, v1 + v2 pods both safe."},
+  {id:"s4",start:38,end:50, caption:"Phase 2 MIGRATE: zero-lock backfill 100%, reads cut over to primary_email, v1 pods gone."},
+  {id:"s5",start:50,end:60, caption:"Phase 3 CONTRACT: legacy email column dropped. 0 dropped requests — zero downtime."},
+];
+const DUR=60;
+const $=s=>document.querySelector(s);
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+let t=0, playing=false, raf=null, last=0, currentScene=null;
+
+const els={
+  hudTime:$("#hudTime"), ctrlTime:$("#ctrlTime"), fill:$("#progressFill"),
+  playBtn:$("#playBtn"), overlay:$("#overlay"), overlayTitle:$("#overlayTitle"),
+  caption:$("#caption"), bar:$("#progressBar"),
+  termCmd:$("#termCmd"), termCaret:$("#termCaret"), termBadge:$("#termBadge"),
+  splitWrap:$("#splitWrap"), userBubble:$("#userBubble"), agentText:$("#agentText"),
+  pr101:$("#pr101"), pr102:$("#pr102"), pr103:$("#pr103"),
+  s3r1:$("#s3r1"), s3r2:$("#s3r2"), s4r2:$("#s4r2"),
+  backfillBar:$("#backfillBar"), backfillPct:$("#backfillPct"),
+  endcard:$("#endcard"), ghostHead:$("#ghostHead"),
+};
+const CMD="npx skills add kubernetes-zero-downtime-pr-decomposer";
+const AGENT="Dry-run plan first — Expand → Migrate → Contract. No branches or PRs until you approve.";
+
+function sceneAt(x){return SCENES.find(s=>x>=s.start && x<s.end)||SCENES[SCENES.length-1];}
+
+function render(){
+  const sc=sceneAt(t), local=t-sc.start;
+  if(sc.id!==currentScene){
+    currentScene=sc.id;
+    document.querySelectorAll(".scene").forEach(el=>el.classList.toggle("active", el.id===sc.id));
+    const active=document.querySelector(".scene.active");
+    if(active){ void active.offsetWidth; /* restart push-in */ }
+    document.querySelectorAll("#chapters button").forEach(b=>b.classList.toggle("active", +b.dataset.t===sc.start));
+  }
+  els.caption.textContent=sc.caption;
+  els.hudTime.textContent=`${fmt(t)} / 1:00`;
+  els.ctrlTime.textContent=`${fmt(t)} / 1:00`;
+  els.fill.style.width=`${(t/DUR*100).toFixed(2)}%`;
+
+  // --- Scene 1: deterministic typing / split / chat ---
+  if(sc.id==="s1"){
+    const typed = local<4.5 ? CMD.slice(0, Math.floor(local/4.5*CMD.length)) : CMD;
+    els.termCmd.textContent=typed;
+    els.termCaret.style.visibility = local<4.5 || local>=5.2 ? "visible":"hidden";
+    els.termBadge.classList.toggle("hidden", local<5.2);
+    els.splitWrap.classList.toggle("pre-split", local<6.2);
+    els.userBubble.style.opacity = local>=6.2 ? "1":"0";
+    const agentStart=8.2;
+    els.agentText.textContent = local<agentStart ? "" : AGENT.slice(0, Math.floor((local-agentStart)/3.2*AGENT.length));
+    els.agentText.parentElement.style.opacity = local>=agentStart ? "1":"0.55";
+  }
+  // --- Scene 2: light PRs sequentially, bottom-up ---
+  if(sc.id==="s2"){
+    els.pr101.classList.toggle("lit", local>=1);
+    els.pr102.classList.toggle("lit", local>=4.5);
+    els.pr103.classList.toggle("lit", local>=8);
+  }
+  // --- Scene 3: row highlights ---
+  if(sc.id==="s3"){
+    els.s3r1.classList.toggle("lit", local>=1.5);
+    els.s3r2.classList.toggle("lit", false);
+  }
+  // --- Scene 4: backfill progress ---
+  if(sc.id==="s4"){
+    const pct=Math.round(clamp(local/12*100,0,100));
+    els.backfillBar.style.width=pct+"%";
+    els.backfillPct.textContent=`${pct}% Complete`;
+    els.s4r2.classList.toggle("lit-blue", pct>=50);
+  }
+  // --- Scene 5: legacy column fades, end card at 7.5s ---
+  if(sc.id==="s5"){
+    const fade = local<3 ? 1-local/3 : 0; // ghost opacity handled by .ghost class; head fades here
+    els.ghostHead.style.opacity = (1 - local/3*0.72).toFixed(2);
+    els.endcard.classList.toggle("show", local>=7.5);
+  }
+}
+
+function tick(now){
+  if(!playing) return;
+  if(last){ t += (now-last)/1000; }
+  last=now;
+  if(t>=DUR){ t=DUR; pause(); showOverlay("↺ Replay the tutorial"); return; }
+  render(); raf=requestAnimationFrame(tick);
+}
+function play(){
+  if(t>=DUR) t=0;
+  playing=true; last=0; els.overlay.classList.add("hidden");
+  els.playBtn.textContent="⏸ Pause";
+  cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
+}
+function pause(){
+  playing=false; cancelAnimationFrame(raf); last=0;
+  els.playBtn.textContent="▶ Play";
+}
+function seek(x){ t=clamp(x,0,DUR); if(t===DUR){pause();showOverlay("↺ Replay the tutorial");} render(); }
+function showOverlay(title){ els.overlayTitle.textContent=title; els.overlay.classList.remove("hidden"); }
+
+els.playBtn.addEventListener("click",()=>playing?pause():play());
+$("#overlayBtn").addEventListener("click",()=>{ els.overlay.classList.add("hidden"); play(); });
+$("#restartBtn").addEventListener("click",()=>{ t=0; play(); });
+$("#prevBtn").addEventListener("click",()=>{ const sc=sceneAt(t); const i=SCENES.indexOf(sc); seek(i===0?0:SCENES[i-1].start); });
+$("#nextBtn").addEventListener("click",()=>{ const sc=sceneAt(t); const i=SCENES.indexOf(sc); seek(i===SCENES.length-1?DUR:SCENES[i+1].start); });
+document.querySelectorAll("#chapters button").forEach(b=>b.addEventListener("click",()=>seek(+b.dataset.t)));
+els.bar.addEventListener("click",e=>{ const r=els.bar.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*DUR); });
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){ e.preventDefault(); playing?pause():play(); }
+  else if(e.key==="ArrowRight") seek(t+5);
+  else if(e.key==="ArrowLeft") seek(t-5);
+  else if(e.key==="r"||e.key==="R"){ t=0; play(); }
+  else if(/^[1-5]$/.test(e.key)) seek(SCENES[+e.key-1].start);
+});
+
+render();
+if(new URLSearchParams(location.search).get("autoplay")==="1") play();
+</script>
+</body>
+</html>

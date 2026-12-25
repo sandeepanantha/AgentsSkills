@@ -71,6 +71,9 @@ def main() -> int:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": args.width, "height": args.height})
         page.goto(url, wait_until="networkidle")
+        # Hide the start overlay: it would otherwise sit in front of the
+        # animation for every frame (animation behind, play button front).
+        page.evaluate("document.getElementById('overlay').classList.add('hidden')")
         # The page exposes seek() as a global function; drive it directly
         # instead of relying on wall-clock requestAnimationFrame timing.
         for i in range(total):

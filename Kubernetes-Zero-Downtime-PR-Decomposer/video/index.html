@@ -177,12 +177,12 @@ table.db td .flag-blue{color:var(--blue);font-weight:700}
 .chapters button{width:2em;height:2em;border-radius:50%;padding:0}
 .chapters button.active{background:var(--blue);border-color:var(--blue);color:#06121e;font-weight:800}
 .ctrl-row .time{color:var(--muted)}
-/* Start / replay overlay */
-.overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1em;background:rgba(4,7,12,.72);backdrop-filter:blur(2px)}
+/* Start / replay overlay — animation stays visible behind the play button */
+.overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1em;background:transparent}
 .overlay.hidden{display:none}
-.overlay .big{font-size:3.2cqw;font-weight:800;font-family:var(--mono);letter-spacing:.02em}
+.overlay .big{font-size:3.2cqw;font-weight:800;font-family:var(--mono);letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.9)}
 .overlay button{font-family:var(--mono);font-size:1.6cqw;font-weight:800;background:var(--green2);color:#06120a;border:none;border-radius:.6em;padding:.7em 1.6em;cursor:pointer}
-.overlay p{color:var(--muted);font-family:var(--mono);font-size:1.3cqw}
+.overlay p{color:#dbe4f0;font-family:var(--mono);font-size:1.3cqw;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 </style>
 </head>
 <body>

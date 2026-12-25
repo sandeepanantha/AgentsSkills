@@ -47,7 +47,13 @@ identical installs are a no-op.
 ### Manual install (recommended)
 
 ```bash
-git clone https://github.com/sandeepanantha/Kubernetes-Zero-Downtime-PR-Decomposer.git
+git clone https://github.com/sandeepanantha/AgentsSkills.git
+```
+
+Then navigate into the skill directory:
+
+```bash
+cd Kubernetes-Zero-Downtime-PR-Decomposer
 ```
 
 Then copy the skill into the skills directory for your harness:
@@ -70,7 +76,7 @@ If your harness provides the `skills` CLI, it can fetch the skill
 directly from this repository:
 
 ```bash
-npx skills add sandeepanantha/Kubernetes-Zero-Downtime-PR-Decomposer
+npx skills add sandeepanantha/AgentsSkills
 ```
 
 If `npx skills` is not available in your environment, use the manual

@@ -9,6 +9,24 @@ Liquibase support it — no assumption about a specific database.
 
 The skill itself is a single [`SKILL.md`](SKILL.md) file.
 
+## Demo
+
+▶ **60-second demo** — [`video/demo.mp4`](video/demo.mp4), showing a
+breaking `user_email` column rename decomposed into stacked
+Expand → Migrate → Contract PRs. (GitHub renders README as static
+Markdown, so the MP4 is linked rather than played inline — open it
+in any media player, or upload it to YouTube for an embeddable
+player.)
+
+The interactive version lives at [`video/index.html`](video/index.html)
+(open it in a browser, or with `?autoplay=1`). Re-generate the MP4
+from the DOM animation with [`video/record.py`](video/record.py):
+
+```bash
+python -m pip install playwright && python -m playwright install chromium
+python video/record.py   # writes video/demo.mp4 (1920×1080, 30 fps)
+```
+
 ## Frequently asked questions
 
 See the expanded [FAQ.md](FAQ.md) for more questions, including

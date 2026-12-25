@@ -29,6 +29,17 @@ The video is a DOM animation, so record it with any screen recorder:
 2. Record with **OBS** (recommended), Windows Game Bar, or your OS screen recorder.
 3. Export as MP4, 1920×1080, 30–60 fps. The stage is locked to 16:9.
 
+Or generate `demo.mp4` headlessly with [`record.py`](record.py) — it
+captures one screenshot per frame by driving `seek()` directly, then
+encodes the sequence with ffmpeg:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+winget install Gyan.FFmpeg   # or any ffmpeg on PATH
+python video/record.py       # writes video/demo.mp4 (1920×1080, 30 fps, 60s)
+```
+
 ## Shot list
 
 | Time | Scene | What you see |

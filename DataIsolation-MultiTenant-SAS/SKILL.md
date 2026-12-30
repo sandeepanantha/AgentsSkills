@@ -1,5 +1,5 @@
 ---
-name: mssql-rls-tenant-isolation
+name: MultiTenant-DataIsolation-MSSQLServer
 description: Enforce fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET Web API (controllers + Minimal APIs), EF Core, and Okta/Auth0 using mandatory tenant enforcement, encrypted tenant envelopes, a closed Data Access Layer, DbConnectionInterceptor SESSION_CONTEXT binding, and SQL Server Row-Level Security (RLS) with FILTER and BLOCK predicates.
 ---
 

@@ -15,6 +15,7 @@ instructions.
 | Skill | Description |
 |---|---|
 | [`Kubernetes-Zero-Downtime-PR-Decomposer`](Kubernetes-Zero-Downtime-PR-Decomposer/) | Decomposes breaking changes in .NET (C#) projects using EF Core and Liquibase into zero-downtime stacked PRs (Expand → Migrate → Contract) for Kubernetes rolling deployments. |
+| [`DataIsolation-MultiTenant-SAS`](DataIsolation-MultiTenant-SAS/) | **MultiTenant-DataIsolation-MSSQLServer** — fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET, EF Core, and Okta/Auth0 (sealed tenant envelope, closed DAL, `DbConnectionInterceptor` `SESSION_CONTEXT`, RLS `FILTER` + `BLOCK`). |
 
 ## What is a skill?
 
@@ -51,6 +52,15 @@ cp Kubernetes-Zero-Downtime-PR-Decomposer/SKILL.md \
   .claude/skills/kubernetes-zero-downtime-pr-decomposer/SKILL.md
 ```
 
+The `DataIsolation-MultiTenant-SAS` skill (`MultiTenant-DataIsolation-MSSQLServer`)
+ships no `npx` installer — install it manually the same way:
+
+```bash
+mkdir -p .claude/skills/multi-tenant-data-isolation-mssql-server
+cp DataIsolation-MultiTenant-SAS/SKILL.md \
+  .claude/skills/multi-tenant-data-isolation-mssql-server/SKILL.md
+```
+
 See each skill's own `README.md` for skill-specific installation
 options (e.g. `npx` installer or the Skills CLI).
 
@@ -70,6 +80,14 @@ There is no build step — skills are plain Markdown, versioned with Git.
 <Skill-Name>/
   SKILL.md        # the skill (single file)
   README.md       # installation and usage for this skill
+  grill.md        # grill questions and decisions (where applicable)
+  templates/      # ready-to-adapt code (where applicable)
   package.json    # npm metadata + installer entry (where applicable)
   bin/install.js  # zero-dependency installer (where applicable)
 ```
+
+For example, `DataIsolation-MultiTenant-SAS/` has a `SKILL.md`,
+`README.md`, `grill.md` (the 30 grill questions behind the decisions),
+and `templates/` (sealed envelope, DAL, `DbConnectionInterceptor`, RLS
+SQL, middleware, tests, and brownfield migration) — but no
+`package.json` / `bin/`, so it is installed manually.

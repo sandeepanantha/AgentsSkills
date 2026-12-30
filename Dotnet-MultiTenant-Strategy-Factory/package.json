@@ -1,0 +1,26 @@
+{
+  "name": "dotnet-multitenant-strategy-factory",
+  "version": "1.0.0",
+  "description": "AI agent skill for implementing multi-tenant business rules in shared-DB .NET 8+ applications using Strategy + Factory patterns with Keyed DI, composable pipelines, and NetArchTest guardrails.",
+  "keywords": [
+    "ai-skill",
+    "agent-skill",
+    "dotnet",
+    "csharp",
+    "multitenant",
+    "multi-tenancy",
+    "strategy-pattern",
+    "factory-pattern",
+    "keyed-services",
+    "dependency-injection",
+    "clean-architecture",
+    "netarchtest"
+  ],
+  "license": "MIT",
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "templates/",
+    "tests/"
+  ]
+}

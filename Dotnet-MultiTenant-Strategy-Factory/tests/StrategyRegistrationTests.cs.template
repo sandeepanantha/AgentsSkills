@@ -1,0 +1,45 @@
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using {{Namespace}}.Application.Tenancy;
+using {{Namespace}}.Domain.Strategies;
+using {{Namespace}}.Infrastructure.DependencyInjection;
+
+namespace {{Namespace}}.UnitTests.Tenancy;
+
+public class StrategyRegistrationTests
+{
+    [Fact]
+    public void AllStrategyImplementations_MustBeRegisteredWithKeyInDI()
+    {
+        var services = new ServiceCollection();
+        services.AddTenantBusinessRules();
+
+        var registeredTypes = services
+            .Where(sd => sd.ServiceType == typeof(I{{Capability}}Strategy) && sd.IsKeyedService)
+            .Select(sd => sd.KeyedImplementationType)
+            .ToHashSet();
+
+        var concreteStrategies = typeof(I{{Capability}}Strategy).Assembly.GetTypes()
+            .Where(t => typeof(I{{Capability}}Strategy).IsAssignableFrom(t)
+                        && t is { IsInterface: false, IsAbstract: false });
+
+        foreach (var strategyType in concreteStrategies)
+        {
+            Assert.Contains(strategyType, registeredTypes);
+        }
+    }
+
+    [Fact]
+    public void DefaultFallbackStrategy_MustBeRegistered()
+    {
+        var services = new ServiceCollection();
+        services.AddTenantBusinessRules();
+
+        var hasDefault = services.Any(sd =>
+            sd.ServiceType == typeof(I{{Capability}}Strategy)
+            && sd.IsKeyedService
+            && Equals(sd.ServiceKey, {{Capability}}StrategyFactory.DefaultRuleKey));
+
+        Assert.True(hasDefault, $"Missing default keyed strategy '{ {{Capability}}StrategyFactory.DefaultRuleKey }'.");
+    }
+}

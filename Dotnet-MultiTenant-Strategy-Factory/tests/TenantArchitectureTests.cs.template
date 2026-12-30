@@ -1,0 +1,38 @@
+using NetArchTest.Rules;
+using Xunit;
+using {{Namespace}}.Domain.Strategies;
+
+namespace {{Namespace}}.ArchitectureTests;
+
+public class TenantArchitectureTests
+{
+    [Fact]
+    public void ApplicationServices_ShouldNot_DependDirectlyOnTenantPolicyContext()
+    {
+        var result = Types.InAssembly(typeof(I{{Capability}}Strategy).Assembly)
+            .That()
+            .ResideInNamespaceEndingWith(".Services")
+            .ShouldNot()
+            .HaveDependencyOn("{{Namespace}}.Application.Tenancy.ITenantPolicyContext")
+            .GetResult();
+
+        Assert.True(
+            result.IsSuccessful,
+            $"Services must resolve behavior via a Strategy Factory instead of inspecting tenant context directly: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void Strategies_ShouldNot_BeNamedAfterSpecificTenants()
+    {
+        var result = Types.InAssembly(typeof(I{{Capability}}Strategy).Assembly)
+            .That()
+            .ImplementInterface(typeof(I{{Capability}}Strategy))
+            .ShouldNot()
+            .HaveNameStartingWith("Tenant")
+            .GetResult();
+
+        Assert.True(
+            result.IsSuccessful,
+            $"Name strategies after business policies, not tenants: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+}

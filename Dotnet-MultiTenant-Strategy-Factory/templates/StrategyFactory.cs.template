@@ -1,0 +1,51 @@
+using Microsoft.Extensions.DependencyInjection;
+using {{Namespace}}.Domain.Strategies;
+
+namespace {{Namespace}}.Application.Tenancy;
+
+public interface ITenantPolicyContext
+{
+    string TenantId { get; }
+    string? {{Capability}}RuleKey { get; }
+}
+
+public interface I{{Capability}}StrategyFactory
+{
+    I{{Capability}}Strategy GetStrategy();
+}
+
+public sealed class UnconfiguredTenantRuleException(string tenantId, string capability, string? ruleKey)
+    : InvalidOperationException($"Tenant '{tenantId}' has invalid or unconfigured rule key '{ruleKey ?? "<null>"}' for capability '{capability}'.");
+
+/// <summary>
+/// Resolves the active I{{Capability}}Strategy using .NET Keyed DI.
+/// Set failClosed = true for compliance, billing, or security-critical rules.
+/// </summary>
+public sealed class {{Capability}}StrategyFactory(
+    ITenantPolicyContext policyContext,
+    IServiceProvider serviceProvider,
+    bool failClosed = false) : I{{Capability}}StrategyFactory
+{
+    public const string DefaultRuleKey = "Standard";
+
+    public I{{Capability}}Strategy GetStrategy()
+    {
+        var key = policyContext.{{Capability}}RuleKey;
+
+        if (!string.IsNullOrWhiteSpace(key))
+        {
+            var resolved = serviceProvider.GetKeyedService<I{{Capability}}Strategy>(key);
+            if (resolved is not null)
+            {
+                return resolved;
+            }
+        }
+
+        if (failClosed)
+        {
+            throw new UnconfiguredTenantRuleException(policyContext.TenantId, nameof(I{{Capability}}Strategy), key);
+        }
+
+        return serviceProvider.GetRequiredKeyedService<I{{Capability}}Strategy>(DefaultRuleKey);
+    }
+}

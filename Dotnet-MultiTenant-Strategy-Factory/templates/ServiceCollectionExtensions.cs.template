@@ -1,0 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+using {{Namespace}}.Application.Pipelines;
+using {{Namespace}}.Application.Tenancy;
+using {{Namespace}}.Domain.Strategies;
+
+namespace {{Namespace}}.Infrastructure.DependencyInjection;
+
+public static class TenantRuleServiceCollectionExtensions
+{
+    public static IServiceCollection AddTenantBusinessRules(this IServiceCollection services)
+    {
+        // Tier 1: Keyed Strategies (always keep DefaultRuleKey registered)
+        services.AddKeyedScoped<I{{Capability}}Strategy, Standard{{Capability}}Strategy>(
+            {{Capability}}StrategyFactory.DefaultRuleKey);
+        services.AddKeyedScoped<I{{Capability}}Strategy, StrictEnterprise{{Capability}}Strategy>(
+            "StrictEnterprise");
+
+        services.AddScoped<I{{Capability}}StrategyFactory>(sp =>
+            new {{Capability}}StrategyFactory(
+                sp.GetRequiredService<ITenantPolicyContext>(),
+                sp,
+                failClosed: false));
+
+        // Tier 2: Generic Composable Pipeline
+        services.AddScoped(typeof(IRulePipeline<>), typeof(RulePipeline<>));
+
+        return services;
+    }
+}

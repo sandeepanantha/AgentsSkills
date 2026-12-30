@@ -1,0 +1,32 @@
+namespace {{Namespace}}.Domain.Strategies;
+
+public record {{Capability}}Request(/* TODO: Add domain input properties */);
+
+public record {{Capability}}Result(/* TODO: Add domain output properties */);
+
+/// <summary>
+/// Polymorphic contract for {{Capability}} business rules.
+/// Implementations must be named after the policy/rule, never a TenantId.
+/// </summary>
+public interface I{{Capability}}Strategy
+{
+    Task<{{Capability}}Result> ExecuteAsync({{Capability}}Request request, CancellationToken ct = default);
+}
+
+public sealed class Standard{{Capability}}Strategy : I{{Capability}}Strategy
+{
+    public Task<{{Capability}}Result> ExecuteAsync({{Capability}}Request request, CancellationToken ct = default)
+    {
+        // TODO: Implement default baseline rule
+        return Task.FromResult(new {{Capability}}Result());
+    }
+}
+
+public sealed class StrictEnterprise{{Capability}}Strategy : I{{Capability}}Strategy
+{
+    public Task<{{Capability}}Result> ExecuteAsync({{Capability}}Request request, CancellationToken ct = default)
+    {
+        // TODO: Implement enterprise variant rule
+        return Task.FromResult(new {{Capability}}Result());
+    }
+}

@@ -1,0 +1,45 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace {{Namespace}}.Application.Pipelines;
+
+public interface IRuleStep<in TContext>
+{
+    Task<RuleStepOutcome> EvaluateAsync(TContext context, CancellationToken ct = default);
+}
+
+public sealed record RuleStepOutcome(bool Passed, string? FailureReason = null)
+{
+    public static RuleStepOutcome Success() => new(true);
+    public static RuleStepOutcome Fail(string reason) => new(false, reason);
+}
+
+public interface IRulePipeline<in TContext>
+{
+    Task<RuleStepOutcome> ExecuteAsync(TContext context, IReadOnlyList<string> enabledRuleKeys, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Tier 2: Composes multiple keyed rule steps dynamically based on tenant configuration.
+/// </summary>
+public sealed class RulePipeline<TContext>(IServiceProvider serviceProvider) : IRulePipeline<TContext>
+{
+    public async Task<RuleStepOutcome> ExecuteAsync(
+        TContext context,
+        IReadOnlyList<string> enabledRuleKeys,
+        CancellationToken ct = default)
+    {
+        foreach (var ruleKey in enabledRuleKeys)
+        {
+            var step = serviceProvider.GetKeyedService<IRuleStep<TContext>>(ruleKey)
+                ?? throw new InvalidOperationException($"Pipeline step '{ruleKey}' is not registered in DI.");
+
+            var outcome = await step.EvaluateAsync(context, ct);
+            if (!outcome.Passed)
+            {
+                return outcome;
+            }
+        }
+
+        return RuleStepOutcome.Success();
+    }
+}

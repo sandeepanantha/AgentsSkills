@@ -16,6 +16,7 @@ instructions.
 |---|---|
 | [`Kubernetes-Zero-Downtime-PR-Decomposer`](Kubernetes-Zero-Downtime-PR-Decomposer/) | Decomposes breaking changes in .NET (C#) projects using EF Core and Liquibase into zero-downtime stacked PRs (Expand → Migrate → Contract) for Kubernetes rolling deployments. |
 | [`DataIsolation-MultiTenant-SAS`](DataIsolation-MultiTenant-SAS/) | **MultiTenant-DataIsolation-MSSQLServer** — fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET, EF Core, and Okta/Auth0 (sealed tenant envelope, closed DAL, `DbConnectionInterceptor` `SESSION_CONTEXT`, RLS `FILTER` + `BLOCK`). |
+| [`Dotnet-MultiTenant-Strategy-Factory`](Dotnet-MultiTenant-Strategy-Factory/) | **dotnet-multitenant-strategy-factory** — clean multi-tenant business rules in shared-microservice, shared-database .NET 8+ applications using Strategy + Factory via Keyed Dependency Injection, composable pipelines, and NetArchTest guardrails. |
 
 ## What is a skill?
 
@@ -60,6 +61,23 @@ mkdir -p .claude/skills/multi-tenant-data-isolation-mssql-server
 cp DataIsolation-MultiTenant-SAS/SKILL.md \
   .claude/skills/multi-tenant-data-isolation-mssql-server/SKILL.md
 ```
+
+The `Dotnet-MultiTenant-Strategy-Factory` skill ships an `npx`
+installer (`bin/install.js`):
+
+```bash
+npx dotnet-multitenant-strategy-factory
+```
+
+> **Not yet published to npm.** From a local clone, use
+> `npx --package=./Dotnet-MultiTenant-Strategy-Factory dotnet-multitenant-strategy-factory`,
+> or install it manually the same way as above:
+>
+> ```bash
+> mkdir -p .claude/skills/dotnet-multitenant-strategy-factory
+> cp Dotnet-MultiTenant-Strategy-Factory/SKILL.md \
+>   .claude/skills/dotnet-multitenant-strategy-factory/SKILL.md
+> ```
 
 See each skill's own `README.md` for skill-specific installation
 options (e.g. `npx` installer or the Skills CLI).

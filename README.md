@@ -15,7 +15,7 @@ instructions.
 | Skill | Description |
 |---|---|
 | [`Kubernetes-Zero-Downtime-PR-Decomposer`](Kubernetes-Zero-Downtime-PR-Decomposer/) | Decomposes breaking changes in .NET (C#) projects using EF Core and Liquibase into zero-downtime stacked PRs (Expand → Migrate → Contract) for Kubernetes rolling deployments. |
-| [`DataIsolation-MultiTenant-SAS`](DataIsolation-MultiTenant-SAS/) | **MultiTenant-DataIsolation-MSSQLServer** — fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET, EF Core, and Okta/Auth0 (sealed tenant envelope, closed DAL, `DbConnectionInterceptor` `SESSION_CONTEXT`, RLS `FILTER` + `BLOCK`). |
+| [`DataIsolation-MultiTenant-SAS-MSSQLServer`](DataIsolation-MultiTenant-SAS-MSSQLServer/) | **data-isolation-multitenant-sas-mssql-server** — fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET, EF Core, and Okta/Auth0 (sealed tenant envelope, closed DAL, `DbConnectionInterceptor` `SESSION_CONTEXT`, RLS `FILTER` + `BLOCK`). |
 | [`Dotnet-MultiTenant-Strategy-Factory`](Dotnet-MultiTenant-Strategy-Factory/) | **dotnet-multitenant-strategy-factory** — clean multi-tenant business rules in shared-microservice, shared-database .NET 8+ applications using Strategy + Factory via Keyed Dependency Injection, composable pipelines, and NetArchTest guardrails. |
 
 ## What is a skill?
@@ -53,13 +53,19 @@ cp Kubernetes-Zero-Downtime-PR-Decomposer/SKILL.md \
   .claude/skills/kubernetes-zero-downtime-pr-decomposer/SKILL.md
 ```
 
-The `DataIsolation-MultiTenant-SAS` skill (`MultiTenant-DataIsolation-MSSQLServer`)
-ships no `npx` installer — install it manually the same way:
+The `DataIsolation-MultiTenant-SAS-MSSQLServer` skill ships an `npx`
+installer (`bin/install.js`):
 
 ```bash
-mkdir -p .claude/skills/multi-tenant-data-isolation-mssql-server
-cp DataIsolation-MultiTenant-SAS/SKILL.md \
-  .claude/skills/multi-tenant-data-isolation-mssql-server/SKILL.md
+npx data-isolation-multitenant-sas-mssql-server
+```
+
+Or install it manually the same way:
+
+```bash
+mkdir -p .claude/skills/data-isolation-multitenant-sas-mssql-server
+cp DataIsolation-MultiTenant-SAS-MSSQLServer/SKILL.md \
+  .claude/skills/data-isolation-multitenant-sas-mssql-server/SKILL.md
 ```
 
 The `Dotnet-MultiTenant-Strategy-Factory` skill ships an `npx`
@@ -104,8 +110,9 @@ There is no build step — skills are plain Markdown, versioned with Git.
   bin/install.js  # zero-dependency installer (where applicable)
 ```
 
-For example, `DataIsolation-MultiTenant-SAS/` has a `SKILL.md`,
-`README.md`, `grill.md` (the 30 grill questions behind the decisions),
-and `templates/` (sealed envelope, DAL, `DbConnectionInterceptor`, RLS
-SQL, middleware, tests, and brownfield migration) — but no
-`package.json` / `bin/`, so it is installed manually.
+For example, `DataIsolation-MultiTenant-SAS-MSSQLServer/` has a
+`SKILL.md`, `README.md`, `grill.md` (the 30 grill questions behind
+the decisions), `templates/` (sealed envelope, DAL,
+`DbConnectionInterceptor`, RLS SQL, middleware, tests, and brownfield
+migration), `package.json`, and `bin/install.js` — so it can be
+installed with `npx data-isolation-multitenant-sas-mssql-server`.

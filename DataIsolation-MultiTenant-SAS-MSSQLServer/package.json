@@ -1,0 +1,41 @@
+{
+  "name": "data-isolation-multitenant-sas-mssql-server",
+  "version": "1.0.0",
+  "description": "AI agent skill for enforcing fail-closed, database-level multi-tenant data isolation in shared-schema Microsoft SQL Server with .NET Web API, EF Core, and Okta/Auth0, using mandatory tenant enforcement, encrypted tenant envelopes, a closed Data Access Layer, DbConnectionInterceptor SESSION_CONTEXT binding, and SQL Server Row-Level Security (RLS) with FILTER and BLOCK predicates.",
+  "type": "commonjs",
+  "license": "MIT",
+  "homepage": "https://github.com/sandeepanantha/AgentsSkills/tree/main/DataIsolation-MultiTenant-SAS-MSSQLServer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sandeepanantha/AgentsSkills.git"
+  },
+  "bin": {
+    "data-isolation-multitenant-sas-mssql-server": "bin/install.js"
+  },
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "grill.md",
+    "templates/",
+    "bin/install.js",
+    "package.json"
+  ],
+  "keywords": [
+    "ai-skill",
+    "agent-skill",
+    "agent-skills",
+    "skill",
+    "dotnet",
+    "csharp",
+    "multitenant",
+    "multi-tenancy",
+    "data-isolation",
+    "mssql-server",
+    "sql-server",
+    "row-level-security",
+    "rls",
+    "ef-core",
+    "okta",
+    "auth0"
+  ]
+}

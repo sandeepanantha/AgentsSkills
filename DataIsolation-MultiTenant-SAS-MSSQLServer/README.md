@@ -14,6 +14,9 @@ Minimal APIs), EF Core, and Okta/Auth0.
   `DbConnectionInterceptor`, RLS SQL, middleware, endpoint filter,
   background jobs, non-DB scoping, brownfield migration, break-glass,
   Key Vault, and tests.
+- **`bin/install.js`** — zero-dependency installer
+  (`npx data-isolation-multitenant-sas-mssql-server`).
+- **`package.json`** — npm package metadata for skill registries.
 
 ## Key ideas
 
@@ -28,6 +31,38 @@ Minimal APIs), EF Core, and Okta/Auth0.
 - Fail-closed everywhere: API 403 + `ProblemDetails`, DAL throws,
   missing context = no access. No stored procedures, no dynamic SQL,
   no `EXECUTE AS`, no header-only tenant.
+
+## Installation
+
+### Install with `npx`
+
+The package ships a zero-dependency installer (`bin/install.js`):
+
+```bash
+npx data-isolation-multitenant-sas-mssql-server
+```
+
+This installs `SKILL.md` to
+`./.claude/skills/data-isolation-multitenant-sas-mssql-server/SKILL.md`.
+
+Options:
+
+```bash
+npx data-isolation-multitenant-sas-mssql-server --global            # ~/.claude/skills/…
+npx data-isolation-multitenant-sas-mssql-server --target .agents/skills   # custom skills dir
+```
+
+If an existing `SKILL.md` differs from the packaged one, the
+installer shows the diff and refuses to overwrite without `--force`;
+identical installs are a no-op.
+
+### Manual install
+
+```bash
+mkdir -p .claude/skills/data-isolation-multitenant-sas-mssql-server
+cp DataIsolation-MultiTenant-SAS-MSSQLServer/SKILL.md \
+  .claude/skills/data-isolation-multitenant-sas-mssql-server/SKILL.md
+```
 
 ## Status
 
